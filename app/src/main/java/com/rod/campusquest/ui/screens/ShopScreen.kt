@@ -1,23 +1,33 @@
 package com.rod.campusquest.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.rod.campusquest.data.ShopItem
 import com.rod.campusquest.ui.QuestViewModel
+import com.rod.campusquest.ui.components.SectionHeader
 import com.rod.campusquest.ui.components.VendingAnimation
-
+import com.rod.campusquest.ui.theme.QuestGold
+import com.rod.campusquest.ui.theme.QuestMaroon
+import com.rod.campusquest.ui.theme.QuestMaroonDeep
 
 // SHOP SCREEN: ECONOMY & REWARDS
 @Composable
@@ -27,97 +37,46 @@ fun ShopScreen(viewModel: QuestViewModel) {
     val coins by viewModel.totalCoins.collectAsState()
     val lastItem by viewModel.lastPurchasedItemIcon.collectAsState()
 
-
-    // --- THEME CONSTANTS ---
-    val softRose = Color(0xFFD48B8B)
-
-
-
-    // MAIN LAYOUT (LAYERED STACK)
-
     Box(modifier = Modifier.fillMaxSize()) {
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color(0xFFF7F9F7))
-                .padding(16.dp)
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 110.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
 
-            // --- 1. WALLET HEADER (Status Readout) ---
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                color = Color.White,
-                shadowElevation = 2.dp
-            ) {
-                Row(
-                    modifier = Modifier.padding(24.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Text("💰", fontSize = 40.sp)
-
-                    Spacer(modifier = Modifier.width(16.dp))
-
-                    Column {
-                        Text(
-                            text = "Your Wallet",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.Gray
-                        )
-                        Text(
-                            text = "$coins Coins",
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFFDAA520)
-                        )
-                    }
-                }
+            // --- 1. WALLET CARD ---
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                WalletCard(coins = coins)
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            // --- 2. SECTION HEADER ---
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                SectionHeader(
+                    title = "Campus treats",
+                    subtitle = "Spend coins on rewards for your explorer",
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+            }
 
-            Text(
-                text = "Campus Treats",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = Color.Black
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-
-            // --- 2. SHOP GRID (Resource Catalog) ---
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(bottom = 100.dp)
-            ) {
-                items(viewModel.shopItems) { item ->
-                    RewardCard(
-                        item = item,
-                        currentCoins = coins,
-                        themeColor = softRose,
-                        // Dispatches to the transaction logic in ViewModel
-                        onBuy = { viewModel.buyItem(item) }
-                    )
-                }
+            // --- 3. SHOP GRID ---
+            items(viewModel.shopItems) { item ->
+                RewardCard(
+                    item = item,
+                    currentCoins = coins,
+                    onBuy = { viewModel.buyItem(item) }
+                )
             }
         }
 
-
-        // --- 3. VENDING MACHINE OVERLAY (Visual Feedback) ---
-        /**
-         * This layer acts as a visual interrupt that triggers whenever
-         * a purchase transaction successfully completes.
-         */
+        // --- 4. VENDING MACHINE OVERLAY (Visual Feedback) ---
         lastItem?.let { icon ->
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .zIndex(1f) // Ensures overlay is on top of the Grid
+                    .zIndex(1f)
             ) {
                 VendingAnimation(icon = icon)
             }
@@ -125,61 +84,145 @@ fun ShopScreen(viewModel: QuestViewModel) {
     }
 }
 
+@Composable
+private fun WalletCard(coins: Int) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(QuestMaroon, QuestMaroonDeep)
+                )
+            )
+            .padding(20.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(50.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color.White.copy(alpha = 0.15f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("🪙", fontSize = 24.sp)
+            }
+
+            Spacer(Modifier.width(14.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Your wallet",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White.copy(alpha = 0.72f)
+                )
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        text = "$coins",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "coins",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.White.copy(alpha = 0.72f),
+                        modifier = Modifier.padding(bottom = 5.dp)
+                    )
+                }
+            }
+
+            Surface(
+                color = QuestGold.copy(alpha = 0.16f),
+                shape = CircleShape
+            ) {
+                Text(
+                    text = "Shop",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = QuestGold,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                )
+            }
+        }
+    }
+}
 
 // UI HELPER: REWARD CARD
 @Composable
-fun RewardCard(item: ShopItem, currentCoins: Int, themeColor: Color, onBuy: () -> Unit) {
+fun RewardCard(item: ShopItem, currentCoins: Int, onBuy: () -> Unit) {
 
-    // Predicate logic to check resource availability
     val canAfford = currentCoins >= item.price
 
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .alpha(if (canAfford) 1f else 0.6f),
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        color = Color.White,
-        shadowElevation = 1.dp
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+
             Box(
                 modifier = Modifier
-                    .size(64.dp)
-                    .background(Color(0xFFF0F4F0), RoundedCornerShape(16.dp)),
+                    .fillMaxWidth()
+                    .height(78.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
-                Text(item.icon, fontSize = 36.sp)
+                Text(item.icon, fontSize = 34.sp)
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Text(item.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(10.dp))
 
             Text(
-                text = "${item.price} Coins",
-                color = Color(0xFFDAA520),
+                text = item.name,
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
-                fontSize = 14.sp
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("🪙", fontSize = 10.sp)
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = "${item.price}",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = QuestGold
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = "coins",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Spacer(Modifier.height(10.dp))
 
             Button(
                 onClick = onBuy,
                 enabled = canAfford,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(38.dp),
                 shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (canAfford) themeColor else Color.Gray
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = Color.White,
+                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             ) {
                 Text(
-                    text = if (canAfford) "Buy" else "Locked",
-                    color = Color.White,
-                    fontSize = 12.sp
+                    text = if (canAfford) "Buy" else "Need ${item.price - currentCoins}",
+                    style = MaterialTheme.typography.labelMedium
                 )
             }
         }

@@ -1,12 +1,16 @@
 package com.rod.campusquest
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.work.* import com.rod.campusquest.data.AppDatabase
+import androidx.work.*
+import com.rod.campusquest.data.AppDatabase
 import com.rod.campusquest.ui.QuestViewModel
 import com.rod.campusquest.ui.screens.MainScreen
 import com.rod.campusquest.ui.theme.CampusQuestTheme
@@ -20,6 +24,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Header artwork is always deep maroon, so keep light system icons on top.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
+        )
 
         // --- 1. DATABASE & RESOURCE ALLOCATION ---
         val database = AppDatabase.getDatabase(this)
@@ -31,7 +40,6 @@ class MainActivity : ComponentActivity() {
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    // Injecting DAO and Context into the ViewModel Engine
                     return QuestViewModel(dao, applicationContext) as T
                 }
             }
@@ -39,10 +47,6 @@ class MainActivity : ComponentActivity() {
 
 
         // --- 3. WORKMANAGER: BACKGROUND DAEMON SCHEDULER ---
-        /**
-         * Schedules the ResetWorker to run every 24 hours.
-         * Enforced with battery constraints to prevent system resource drain.
-         */
         val resetRequest = PeriodicWorkRequestBuilder<ResetWorker>(24, TimeUnit.HOURS)
             .setConstraints(
                 Constraints.Builder()
@@ -53,7 +57,7 @@ class MainActivity : ComponentActivity() {
 
         WorkManager.getInstance(this).enqueueUniquePeriodicWork(
             "DailyQuestReset",
-            ExistingPeriodicWorkPolicy.KEEP, // Ensures only one instance of the daemon runs
+            ExistingPeriodicWorkPolicy.KEEP,
             resetRequest
         )
 

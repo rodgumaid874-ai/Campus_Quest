@@ -1,52 +1,78 @@
 package com.rod.campusquest.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-
+import androidx.compose.ui.unit.sp
 
 // MILESTONE DIALOG (Session Monitor Output)
 @Composable
-fun MilestoneDialog(hour: Int, onDismiss: () -> Unit) {
+fun MilestoneDialog(hour: Int, userName: String, onDismiss: () -> Unit) {
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(28.dp),
+        containerColor = MaterialTheme.colorScheme.surface,
 
-
-        // --- HEADER SECTION ---
-        title = {
-            Text(
-                text = "🕒 Time Milestone!",
-                fontWeight = FontWeight.Bold
-            )
-        },
-
-
-        // --- BODY CONTENT ---
-        // Dynamically injected "hour" variable from the Global Timer thread
-        text = {
-            Text(
-                text = "Incredible! You've explored the campus for a total of $hour hour(s). Keep up the great work, Gerald!"
-            )
-        },
-
-
-        // --- ACTION CONTROLS ---
-        confirmButton = {
-            Button(
-                onClick = onDismiss,
-                // Using finchGreen to signify positive progress/milestone
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF81C784))
+        icon = {
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.14f), CircleShape),
+                contentAlignment = Alignment.Center
             ) {
-                Text("Keep Exploring", color = Color.White)
+                Text("🕒", fontSize = 28.sp)
             }
         },
 
+        title = {
+            Text(
+                text = "Time milestone",
+                style = MaterialTheme.typography.headlineSmall,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
 
-        // --- STYLING ---
-        shape = RoundedCornerShape(28.dp)
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "$hour ${if (hour == 1) "hour" else "hours"} explored",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.tertiary
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "Nice work, $userName. Your campus sessions are adding up — keep the streak going.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
+        },
+
+        confirmButton = {
+            Button(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(46.dp),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Text("Keep exploring", style = MaterialTheme.typography.labelLarge)
+            }
+        }
     )
 }
